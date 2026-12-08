@@ -1,64 +1,115 @@
-# CarlAnomaly — Dev Kit
+<div align="center">
 
-Data-loading and evaluation framework for the **[CarlAnomaly](https://carlanomaly.de)**
-benchmark — multimodal anomaly detection for autonomous driving, built on CARLA
-simulator data.
+# CarlAnomaly Dev Kit
 
-This package provides the tools to load the dataset and to evaluate your own
-model against the benchmark. The dataset itself is available from the
-[project website](https://carlanomaly.de/download/). Datasets read it
-from a local directory; pass `download=True` to have them fetch missing archive
-parts on first use, or use the `carlanomaly-download` command. Archives you
-downloaded and extracted yourself are recognised and not fetched again.
+**Load the CarlAnomaly dataset and evaluate your anomaly detector on it.**
 
-## Installation
+[![arXiv](https://img.shields.io/badge/arXiv-2612.06583-b31b1b.svg?logo=arxiv&logoColor=white)](https://arxiv.org/abs/2612.06583)
+[![WACV 2027](https://img.shields.io/badge/WACV-2027-1f4e79.svg)](#citation)
+[![Website](https://img.shields.io/badge/website-carlanomaly.de-0a7d6c.svg)](https://carlanomaly.de)
+[![Docs](https://img.shields.io/badge/docs-docs.carlanomaly.de-4a6fa5.svg)](https://docs.carlanomaly.de)
+[![CI](https://github.com/carlanomaly/devkit/actions/workflows/ci.yml/badge.svg)](https://github.com/carlanomaly/devkit/actions/workflows/ci.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-3776ab.svg?logo=python&logoColor=white)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/code-MIT-green.svg)](LICENSE)
+[![Data: CC BY 4.0](https://img.shields.io/badge/data-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
+
+<img src="assets/evaluation-levels.png" alt="CarlAnomaly evaluates anomaly detectors at four levels: samples (pixels or LiDAR points), sensors, timesteps and whole scenarios" width="100%">
+
+</div>
+
+## What is this?
+
+[CarlAnomaly](https://carlanomaly.de) is a large-scale benchmark for multimodal anomaly detection in
+autonomous driving, recorded in the CARLA simulator: cameras, LiDAR, depth, segmentation, GNSS, IMU,
+weather, collisions and driver controls, for normal drives and drives with anomalies such as debris
+on the road, flickering traffic lights, erratic drivers or sudden weather changes.
+
+This package is the `carlanomaly` Python library. It gives you
+
+- **PyTorch datasets** for every modality, which line up index for index, so `rgb[i]` and `lidar[i]`
+  are the same moment of the same drive;
+- **the official evaluators** for the four levels in the figure above: sample (pixel or LiDAR point),
+  sensor, timestep and scenario;
+- **a downloader** that fetches only the parts of the dataset you need.
+
+## Install
 
 ```bash
 pip install git+https://github.com/carlanomaly/devkit
 ```
 
-Requires Python ≥ 3.10 and PyTorch.
+Python 3.10 or newer and PyTorch.
+
+## Get the data
+
+The dataset is split into parts, so you only download what you use. Start with `base` (front camera,
+vehicle data and the anomaly labels):
+
+```bash
+carlanomaly-download --list                              # what is available
+carlanomaly-download --root /data/carlanomaly            # base part, train + test
+carlanomaly-download --root /data/carlanomaly --parts lidar --splits test
+```
+
+Alternatively, pass `download=True` to a dataset and it fetches the parts it needs on first use.
+Archives you downloaded and extracted yourself from the
+[download page](https://carlanomaly.de/download/) are recognised and not fetched again.
 
 ## Quick start
 
-```python
-from carlanomaly.datasets import RGBDataset
+Load the front camera of the test split:
 
-# download=True fetches the part it needs (here base, test: 86 GB) once
-rgb = RGBDataset(root="/data/carlanomaly", split="test", direction="front", download=True)
-clip = rgb[0]  # FloatTensor (T, 3, H, W) in [0, 1]
+```python
+from carlanomaly.datasets import RGBDataset, WithIdentifiers
+
+test = WithIdentifiers(RGBDataset("/data/carlanomaly", split="test"))
+item = test[0]
+item["data"]         # (1, 3, 1080, 1920) float tensor in [0, 1]
+item["scenario_id"]  # which drive it comes from
+item["timesteps"]    # which timestep(s)
 ```
 
-Without `download=True`, a dataset whose archive parts are missing raises a
-`FileNotFoundError` that names the parts and how to fetch them.
+Score every frame and evaluate at the timestep level:
 
-Every dataset takes the dataset `root` and a `split` and discovers its
-scenarios internally. Datasets built from the same `root`/`split` (and
-`clip_len`/`stride`) align index-for-index: `rgb[i]` and `lidar[i]` refer to
-the same scenario and timestep window.
+```python
+from torch.utils.data import DataLoader
+from carlanomaly.evaluator import TimestepEvaluator
 
-## Overview
+evaluator = TimestepEvaluator()
+for batch in DataLoader(test, batch_size=8, num_workers=8):
+    scores = my_detector(batch["data"])  # one score per item, higher = more anomalous
+    evaluator.update(scores, batch["scenario_id"], batch["timesteps"][:, 0])
 
-- **Datasets** (`carlanomaly.datasets`) — one class per modality (RGB,
-  segmentation, depth, point clouds, anomaly labels, IMU/GNSS/weather/…), plus
-  composite datasets (`CameraDataset`, `LiDARDataset`, and `CarlAnomalyDataset`
-  for everything). Each returns a time dimension `T`.
-- **Evaluators** (`carlanomaly.evaluator`) — streaming metric accumulators
-  (update per batch, compute at the end) for the benchmark's four evaluation
-  levels:
+print(evaluator.compute())  # AUROC, AP, FPR95, ... overall and per anomaly type
+```
 
-  | Level    | One score per …                | Evaluator                          |
-  |----------|--------------------------------|------------------------------------|
-  | Sample   | pixel / LiDAR point            | `PixelEvaluator`, `PointEvaluator` |
-  | Sensor   | sensor reading                 | `SensorEvaluator`                  |
-  | Timestep | timestep (all sensors jointly) | `TimestepEvaluator`                |
-  | Scenario | driving scenario               | `ScenarioEvaluator`                |
+| Level    | One score per …                | Evaluator                          |
+|----------|--------------------------------|------------------------------------|
+| Sample   | pixel or LiDAR point           | `PixelEvaluator`, `PointEvaluator` |
+| Sensor   | sensor reading                 | `SensorEvaluator`                  |
+| Timestep | timestep (all sensors jointly) | `TimestepEvaluator`                |
+| Scenario | whole drive                    | `ScenarioEvaluator`                |
 
-See the [documentation](https://docs.carlanomaly.de) for the full evaluation
-protocol, and the [baseline models](https://github.com/carlanomaly/baselines)
-for complete training and evaluation examples.
+To compare with the paper, evaluate on the whole `test` split and tune nothing on it. The
+[documentation](https://docs.carlanomaly.de) covers every dataset, the evaluation protocol and the
+metrics; the [baselines](https://github.com/carlanomaly/baselines) repository has complete training
+and evaluation scripts for the detectors in the paper.
+
+## Citation
+
+```bibtex
+@misc{kirchheim2026carlanomaly,
+  title         = {CarlAnomaly: A Large-Scale Multimodal Anomaly Detection Benchmark for Autonomous Driving},
+  author        = {Konstantin Kirchheim and Theo Langer and Max Peter Ronecker and Benjamin Noack and Daniel Watzenig and Frank Ortmeier},
+  year          = {2026},
+  eprint        = {2612.06583},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.06583}
+}
+```
 
 ## License
 
-MIT — see [LICENSE](LICENSE). The CarlAnomaly dataset itself is released under
+The code is released under the [MIT License](LICENSE). The CarlAnomaly dataset is released under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
