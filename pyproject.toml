@@ -1,0 +1,51 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "carlanomaly"
+version = "0.1.0"
+description = "Data loading and evaluation framework for the CarlAnomaly multimodal anomaly-detection benchmark."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Konstantin Kirchheim" }]
+keywords = ["anomaly-detection", "autonomous-driving", "carla", "benchmark", "multimodal"]
+dependencies = [
+    "numpy",
+    "pandas",
+    "pyarrow",      # feather (.feather) support for pandas
+    "Pillow",
+    "torch",
+    # metrics (AUROC/AUPR/AP/FPR95); pinned to a commit until these helpers are released
+    "pytorch-ood @ git+https://github.com/kkirchheim/pytorch-ood@ccae5511f99fcf23e08390616e3ca293a5907f16",
+]
+
+[project.optional-dependencies]
+docs = [
+    "sphinx>=7",
+    # pinned: docs/_templates/page.html extends Furo's page template
+    "furo==2025.12.19",
+    "sphinx-autodoc-typehints",
+    "pagefind[bin]>=1.5,<2",  # search index, built after the HTML (docs/conf.py)
+]
+test = [
+    "pytest>=7",
+]
+
+[project.scripts]
+carlanomaly-download = "carlanomaly.download:main"
+
+[project.urls]
+Homepage = "https://carlanomaly.de"
+Documentation = "https://docs.carlanomaly.de"
+Repository = "https://github.com/carlanomaly/devkit"
+
+[tool.hatch.metadata]
+allow-direct-references = true  # the pytorch-ood git pin above
+
+[tool.hatch.build.targets.wheel]
+packages = ["carlanomaly"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
