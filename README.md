@@ -4,16 +4,16 @@
 
 **Load the CarlAnomaly dataset and evaluate your anomaly detector on it.**
 
-[![arXiv](assets/badges/arxiv.svg)](https://arxiv.org/abs/2612.06583)
-[![WACV 2027](assets/badges/wacv-2027.svg)](#citation)
-[![Website](assets/badges/website.svg)](https://carlanomaly.de)
-[![Docs](assets/badges/docs.svg)](https://docs.carlanomaly.de)
+[![arXiv](https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/badges/arxiv.svg)](https://arxiv.org/abs/2612.06583)
+[![WACV 2027](https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/badges/wacv-2027.svg)](#citation)
+[![Website](https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/badges/website.svg)](https://carlanomaly.de)
+[![Docs](https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/badges/docs.svg)](https://docs.carlanomaly.de)
 [![CI](https://github.com/carlanomaly/devkit/actions/workflows/ci.yml/badge.svg)](https://github.com/carlanomaly/devkit/actions/workflows/ci.yml)
-[![Python 3.10+](assets/badges/python-3.10.svg)](https://www.python.org/)
-[![License: MIT](assets/badges/code-mit.svg)](LICENSE)
-[![Data: CC BY 4.0](assets/badges/data-cc-by.svg)](https://creativecommons.org/licenses/by/4.0/)
+[![Python 3.10+](https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/badges/python-3.10.svg)](https://www.python.org/)
+[![License: MIT](https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/badges/code-mit.svg)](https://github.com/carlanomaly/devkit/blob/main/LICENSE)
+[![Data: CC BY 4.0](https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/badges/data-cc-by.svg)](https://creativecommons.org/licenses/by/4.0/)
 
-<img src="assets/evaluation-levels.png" alt="CarlAnomaly evaluates anomaly detectors at four levels: samples (pixels or LiDAR points), sensors, timesteps and whole scenarios" width="100%">
+<img src="https://raw.githubusercontent.com/carlanomaly/devkit/main/assets/evaluation-levels.png" alt="CarlAnomaly evaluates anomaly detectors at four levels: samples (pixels or LiDAR points), sensors, timesteps and whole scenarios" width="100%">
 
 </div>
 
@@ -111,5 +111,5 @@ and evaluation scripts for the detectors in the paper.
 
 ## License
 
-The code is released under the [MIT License](LICENSE). The CarlAnomaly dataset is released under
+The code is released under the [MIT License](https://github.com/carlanomaly/devkit/blob/main/LICENSE). The CarlAnomaly dataset is released under
 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).

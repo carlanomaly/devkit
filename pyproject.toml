@@ -17,8 +17,7 @@ dependencies = [
     "pyarrow",      # feather (.feather) support for pandas
     "Pillow",
     "torch",
-    # metrics (AUROC/AUPR/AP/FPR95); pinned to a commit until these helpers are released
-    "pytorch-ood @ git+https://github.com/kkirchheim/pytorch-ood@ccae5511f99fcf23e08390616e3ca293a5907f16",
+    "pytorch-ood>=0.4.1",  # metrics (AUROC/AUPR/AP/FPR95); 0.4.1 added average precision
 ]
 
 [project.optional-dependencies]
@@ -40,9 +39,6 @@ carlanomaly-download = "carlanomaly.download:main"
 Homepage = "https://carlanomaly.de"
 Documentation = "https://docs.carlanomaly.de"
 Repository = "https://github.com/carlanomaly/devkit"
-
-[tool.hatch.metadata]
-allow-direct-references = true  # the pytorch-ood git pin above
 
 [tool.hatch.build.targets.wheel]
 packages = ["carlanomaly"]
