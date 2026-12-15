@@ -37,35 +37,6 @@ jobs:
       - name: Run tests
         run: pytest -v
 
-  docs:
-    name: Build docs
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-          cache: pip
-
-      - name: Install CPU-only PyTorch + torchvision
-        # torchvision (pulled in by pytorch-ood) must come from the same CPU index:
-        # the PyPI wheel is a CUDA build and fails on CPU torch ("torchvision::nms
-        # does not exist").
-        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
-
-      - name: Install package (with docs extras)
-        run: pip install -e '.[docs]'
-
-      - name: Build HTML docs (warnings are errors)
-        run: sphinx-build -W --keep-going -b html docs docs/_build/html
-
-      - name: Upload docs artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: html-docs
-          path: docs/_build/html
-
   build:
     name: Build package
     runs-on: ubuntu-latest

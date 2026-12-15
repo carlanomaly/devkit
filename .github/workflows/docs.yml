@@ -1,0 +1,104 @@
+name: Docs
+
+# Builds the HTML docs and an nginx image serving them, and smoke-tests the image.
+# Pull requests stop there. Pushes to main publish ghcr.io/carlanomaly/devkit-docs:latest,
+# which docs.carlanomaly.de pulls: only main may produce :latest. Release tags v* publish
+# only :<version>, every publish also :sha-<commit> (for pinning or rollback).
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/carlanomaly/devkit-docs
+
+jobs:
+  docs:
+    name: Build docs and image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write # push to ghcr.io
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install CPU-only PyTorch + torchvision
+        # torchvision (pulled in by pytorch-ood) must come from the same CPU index:
+        # the PyPI wheel is a CUDA build and fails on CPU torch ("torchvision::nms
+        # does not exist").
+        run: pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install package (with docs extras)
+        run: pip install -e '.[docs]'
+
+      - name: Build HTML docs (warnings are errors)
+        run: sphinx-build -W --keep-going -b html docs docs/_build/html
+
+      - name: Upload docs artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: html-docs
+          path: docs/_build/html
+
+      - name: Image tags
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          # The default (latest=auto) would also tag every v* tag :latest, so a tag pushed
+          # on any commit could replace the hosted docs; :latest comes from main only.
+          flavor: latest=false
+          tags: |
+            type=raw,value=latest,enable=${{ github.ref == 'refs/heads/main' }}
+            type=semver,pattern={{version}}
+            type=sha,format=long
+            type=ref,event=pr
+
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: docs
+          file: docs/docker/Dockerfile
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          load: true # into the local daemon, for the smoke test; pushed below
+
+      - name: Smoke-test image
+        env:
+          TEST_TAG: ${{ fromJSON(steps.meta.outputs.json).tags[0] }}
+        run: |
+          docker run -d --name docs -p 8080:8080 "$TEST_TAG"
+          for _ in $(seq 20); do curl -fs http://127.0.0.1:8080/healthz && break; sleep 0.5; done
+          set -x
+          curl -fsS http://127.0.0.1:8080/ | grep -q '<title>'
+          curl -fsS -o /dev/null http://127.0.0.1:8080/pagefind/pagefind.js
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8080/does-not-exist)" = 404
+          # redirect to the directory must stay relative (absolute_redirect off)
+          curl -sI http://127.0.0.1:8080/api | grep -i '^location: /api/'
+          docker logs docs
+
+      - name: Log in to ghcr.io
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Push image
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v'))
+        run: docker push --all-tags "$IMAGE"
