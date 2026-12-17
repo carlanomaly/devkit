@@ -1,0 +1,16 @@
+# Keeps the SHA-pinned actions and the docs image's nginx base up to date via PRs.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+        update-types: [minor, patch] # majors come as separate PRs
+
+  - package-ecosystem: docker
+    directory: /docs/docker
+    schedule:
+      interval: weekly

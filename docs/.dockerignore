@@ -1,0 +1,8 @@
+# Context of docs/docker/Dockerfile: only the built HTML and the nginx config, so local
+# builds cannot pick up sources, doctrees or other leftovers.
+*
+!_build/html/
+# sphinx-build without -d puts its pickled doctrees in the output directory
+_build/html/.doctrees
+_build/html/.buildinfo
+!docker/nginx.conf
