@@ -35,7 +35,7 @@ This package is the `carlanomaly` Python library. It gives you
 ## Install
 
 ```bash
-pip install git+https://github.com/carlanomaly/devkit
+pip install carlanomaly
 ```
 
 Python 3.10 or newer and PyTorch.

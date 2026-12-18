@@ -21,7 +21,7 @@ This package, ``carlanomaly``, does the bookkeeping around that:
 
 .. code-block:: bash
 
-   pip install git+https://github.com/carlanomaly/devkit
+   pip install carlanomaly
 
 Example
 -------

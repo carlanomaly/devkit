@@ -6,10 +6,9 @@ Install the package
 
 .. code-block:: bash
 
-   pip install git+https://github.com/carlanomaly/devkit
+   pip install carlanomaly
 
-The package needs Python 3.10 or newer and ``git`` (one dependency,
-``pytorch-ood``, is installed from GitHub). It installs PyTorch, NumPy, pandas,
+The package needs Python 3.10 or newer. It installs PyTorch, NumPy, pandas,
 pyarrow, Pillow and pytorch-ood if they are missing; install PyTorch yourself first if you need a
 particular CUDA build.
 

@@ -1,6 +1,7 @@
 """Sphinx configuration for the CarlAnomaly devkit."""
 
 import html
+import importlib.metadata
 import subprocess
 import sys
 from pathlib import Path
@@ -14,8 +15,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 project = "CarlAnomaly DevKit"
 author = "Konstantin Kirchheim"
 copyright = "2025-2026, Konstantin Kirchheim"
-release = "0.1.0"
-version = "0.1"
+# Single source of truth is pyproject.toml; the docs build installs the package.
+release = importlib.metadata.version("carlanomaly")
+version = ".".join(release.split(".")[:2])
 
 # ---------------------------------------------------------------------------
 # Extensions
